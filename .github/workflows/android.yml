@@ -70,21 +70,29 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+          import re
           from pathlib import Path
+
           source = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/nexus/vpn/presentation/home/HomeScreen.kt"
           text = source.read_text()
-          old = '''                Text(if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
-                    color = if (connected) Color.White else Color(0xFF06251C), fontWeight = FontWeight.Bold, Modifier.padding(vertical = 7.dp))'''
-          new = '''                Text(
-                    text = if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
-                    modifier = Modifier.padding(vertical = 7.dp),
-                    color = if (connected) Color.White else Color(0xFF06251C),
-                    fontWeight = FontWeight.Bold
-                )'''
-          if old not in text:
-              raise SystemExit("Expected Compose Text call was not found; refusing to patch an unexpected source file")
-          source.write_text(text.replace(old, new, 1))
-          print("Fixed HomeScreen button Text() call.")
+
+          pattern = re.compile(
+              r'Text\\(if \\(connected\\) "DISCONNECT" else if \\(starting\\) "CONNECTING…" else "CONNECT",\\s*'
+              r'color = if \\(connected\\) Color\\.White else Color\\(0xFF06251C\\),\\s*'
+              r'fontWeight = FontWeight\\.Bold,\\s*Modifier\\.padding\\(vertical = 7\\.dp\\)\\)'
+          )
+          replacement = """Text(
+                      text = if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
+                      modifier = Modifier.padding(vertical = 7.dp),
+                      color = if (connected) Color.White else Color(0xFF06251C),
+                      fontWeight = FontWeight.Bold
+                  )"""
+
+          patched, count = pattern.subn(lambda _: replacement, text, count=1)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one CONNECT button Text() call; found {count}. No source changes made.")
+          source.write_text(patched)
+          print("Fixed HomeScreen CONNECT button Text() call.")
           PY
 
       - name: Install Gradle 9.1.0
