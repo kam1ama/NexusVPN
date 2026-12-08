@@ -43,25 +43,18 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Install Gradle 9.1.0
+        run: |
+          curl --fail --location --retry 3 \
+            https://services.gradle.org/distributions/gradle-9.1.0-bin.zip \
+            --output "$RUNNER_TEMP/gradle-9.1.0-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle-9.1.0-bin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.1.0/bin" >> "$GITHUB_PATH"
+
       - name: Build debug APK
         run: |
-          WRAPPER=$(find "$PROJECT_DIR" -type f -name gradlew -print -quit)
-          if [ -z "$WRAPPER" ]; then
-            echo "Gradle wrapper (gradlew) not found in Android project"
-            exit 1
-          fi
-
-          WRAPPER_DIR=$(dirname "$WRAPPER")
-          PROPERTIES="$WRAPPER_DIR/gradle/wrapper/gradle-wrapper.properties"
-          if [ ! -f "$PROPERTIES" ]; then
-            echo "gradle-wrapper.properties not found: $PROPERTIES"
-            exit 1
-          fi
-
-          # The Android Gradle Plugin error in the previous run required Gradle 9.1.0.
-          sed -i 's#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.1.0-bin.zip#' "$PROPERTIES"
-          chmod +x "$WRAPPER"
-          "$WRAPPER" -p "$PROJECT_DIR" --no-daemon assembleDebug
+          gradle --version
+          gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
