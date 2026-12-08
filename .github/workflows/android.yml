@@ -54,6 +54,9 @@ jobs:
           # AGP 9 provides built-in Kotlin support. Remove the legacy Kotlin Android
           # plugin request (whether declared by plugin id or version-catalog alias).
           sed -i '/org\.jetbrains\.kotlin\.android/d; /kotlin\.android/d' "$APP_GRADLE"
+          # The old kotlinOptions DSL belongs to the removed Kotlin Android plugin.
+          # AGP 9 built-in Kotlin derives the JVM target from Android compileOptions.
+          sed -i '/^[[:space:]]*kotlinOptions[[:space:]]*{/,/^[[:space:]]*}/d' "$APP_GRADLE"
 
           if grep -Eq 'org\.jetbrains\.kotlin\.android|kotlin\.android' "$APP_GRADLE"; then
             echo "Legacy Kotlin Android plugin request remains in app/build.gradle.kts"
