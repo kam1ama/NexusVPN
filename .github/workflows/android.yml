@@ -66,6 +66,26 @@ jobs:
           echo "Patched app/build.gradle.kts for AGP 9 built-in Kotlin support."
           sed -n '1,35p' "$APP_GRADLE"
 
+      - name: Fix Compose Text argument order
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("$PROJECT_DIR/app/src/main/java/com/nexus/vpn/presentation/home/HomeScreen.kt")
+          text = source.read_text()
+          old = '''                Text(if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
+                    color = if (connected) Color.White else Color(0xFF06251C), fontWeight = FontWeight.Bold, Modifier.padding(vertical = 7.dp))'''
+          new = '''                Text(
+                    text = if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
+                    modifier = Modifier.padding(vertical = 7.dp),
+                    color = if (connected) Color.White else Color(0xFF06251C),
+                    fontWeight = FontWeight.Bold
+                )'''
+          if old not in text:
+              raise SystemExit("Expected Compose Text call was not found; refusing to patch an unexpected source file")
+          source.write_text(text.replace(old, new, 1))
+          print("Fixed HomeScreen button Text() call.")
+          PY
+
       - name: Install Gradle 9.1.0
         run: |
           curl --fail --location --retry 3 \
