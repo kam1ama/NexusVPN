@@ -77,9 +77,9 @@ jobs:
           text = source.read_text()
 
           pattern = re.compile(
-              r'Text\\(if \\(connected\\) "DISCONNECT" else if \\(starting\\) "CONNECTING…" else "CONNECT",\\s*'
-              r'color = if \\(connected\\) Color\\.White else Color\\(0xFF06251C\\),\\s*'
-              r'fontWeight = FontWeight\\.Bold,\\s*Modifier\\.padding\\(vertical = 7\\.dp\\)\\)'
+              r'Text\(if \(connected\) "DISCONNECT" else if \(starting\) "CONNECTING…" else "CONNECT",\s*'
+              r'color = if \(connected\) Color\.White else Color\(0xFF06251C\),\s*'
+              r'fontWeight = FontWeight\.Bold,\s*Modifier\.padding\(vertical = 7\.dp\)\)'
           )
           replacement = """Text(
                       text = if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
