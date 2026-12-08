@@ -67,7 +67,7 @@ jobs:
               updated.append(line)
           if not agp_updated or not compose_updated:
               raise SystemExit(f"Expected version declarations missing: AGP={agp_updated}, Compose={compose_updated}")
-          root_build.write_text("\\n".join(updated) + "\\n")
+          root_build.write_text("\n".join(updated) + "\n")
 
           app_build = project / "app/build.gradle.kts"
           lines = app_build.read_text().splitlines()
@@ -86,7 +86,7 @@ jobs:
               updated.append(line)
           if skipping_kotlin_options:
               raise SystemExit("Unterminated kotlinOptions block")
-          app_build.write_text("\\n".join(updated) + "\\n")
+          app_build.write_text("\n".join(updated) + "\n")
           print("Applied AGP 9.1.1 / Gradle 9.3.1 / Compose plugin 2.2.10 alignment.")
           PY
 
