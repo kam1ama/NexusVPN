@@ -43,6 +43,26 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Align Kotlin plugin with Android Gradle Plugin 9
+        run: |
+          APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
+          if [ ! -f "$APP_GRADLE" ]; then
+            echo "App Gradle file not found: $APP_GRADLE"
+            exit 1
+          fi
+
+          # AGP 9 provides built-in Kotlin support. Remove the legacy Kotlin Android
+          # plugin request (whether declared by plugin id or version-catalog alias).
+          sed -i '/org\\.jetbrains\\.kotlin\\.android/d; /kotlin\\.android/d' "$APP_GRADLE"
+
+          if grep -Eq 'org\\.jetbrains\\.kotlin\\.android|kotlin\\.android' "$APP_GRADLE"; then
+            echo "Legacy Kotlin Android plugin request remains in app/build.gradle.kts"
+            exit 1
+          fi
+
+          echo "Patched app/build.gradle.kts for AGP 9 built-in Kotlin support."
+          sed -n '1,35p' "$APP_GRADLE"
+
       - name: Install Gradle 9.1.0
         run: |
           curl --fail --location --retry 3 \
@@ -54,7 +74,7 @@ jobs:
       - name: Build debug APK
         run: |
           gradle --version
-          gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
+          gradle -p "$PROJECT_DIR" --no-daemon assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
