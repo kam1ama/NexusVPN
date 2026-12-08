@@ -47,56 +47,47 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
-          import re
           from pathlib import Path
 
           project = Path(os.environ["PROJECT_DIR"])
           root_build = project / "build.gradle.kts"
-          source = root_build.read_text()
-
-          if 'id("com.android.application") version "9.0.0" apply false' not in source:
-              raise SystemExit("Expected AGP 9.0.0 declaration not found; refusing to guess")
-          source = source.replace(
-              'id("com.android.application") version "9.0.0" apply false',
-              'id("com.android.application") version "9.1.1" apply false',
-              1
-          )
-          source = re.sub(
-              r'^\\s*id\\("org\\.jetbrains\\.kotlin\\.android"\\) version "[^"]+" apply false\\n',
-              '',
-              source,
-              count=1,
-              flags=re.MULTILINE
-          )
-          source = re.sub(
-              r'id\\("org\\.jetbrains\\.kotlin\\.plugin\\.compose"\\) version "[^"]+" apply false',
-              'id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false',
-              source,
-              count=1
-          )
-          if 'version "9.1.1" apply false' not in source or 'plugin.compose") version "2.2.10"' not in source:
-              raise SystemExit("Version alignment did not produce expected declarations")
-          root_build.write_text(source)
-          print("Aligned AGP 9.1.1 and Compose compiler plugin 2.2.10.")
+          lines = root_build.read_text().splitlines()
+          updated = []
+          agp_updated = False
+          compose_updated = False
+          for line in lines:
+              if 'id("org.jetbrains.kotlin.android")' in line:
+                  continue
+              if 'id("com.android.application") version "9.0.0"' in line:
+                  line = line.replace('version "9.0.0"', 'version "9.1.1"')
+                  agp_updated = True
+              if 'id("org.jetbrains.kotlin.plugin.compose")' in line:
+                  line = '    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false'
+                  compose_updated = True
+              updated.append(line)
+          if not agp_updated or not compose_updated:
+              raise SystemExit(f"Expected version declarations missing: AGP={agp_updated}, Compose={compose_updated}")
+          root_build.write_text("\\n".join(updated) + "\\n")
 
           app_build = project / "app/build.gradle.kts"
-          app_text = app_build.read_text()
-          app_text, removed = re.subn(
-              r'^\\s*id\\("org\\.jetbrains\\.kotlin\\.android"\\)\\s*\\n',
-              '',
-              app_text,
-              count=1,
-              flags=re.MULTILINE
-          )
-          app_text = re.sub(
-              r'^\\s*kotlinOptions\\s*\\{[^}]*\\}\\s*\\n',
-              '',
-              app_text,
-              count=1,
-              flags=re.MULTILINE
-          )
-          app_build.write_text(app_text)
-          print(f"Removed legacy Kotlin Android plugin declaration ({removed} occurrence).")
+          lines = app_build.read_text().splitlines()
+          updated = []
+          skipping_kotlin_options = False
+          for line in lines:
+              if 'id("org.jetbrains.kotlin.android")' in line:
+                  continue
+              if line.strip() == "kotlinOptions {":
+                  skipping_kotlin_options = True
+                  continue
+              if skipping_kotlin_options:
+                  if line.strip() == "}":
+                      skipping_kotlin_options = False
+                  continue
+              updated.append(line)
+          if skipping_kotlin_options:
+              raise SystemExit("Unterminated kotlinOptions block")
+          app_build.write_text("\\n".join(updated) + "\\n")
+          print("Applied AGP 9.1.1 / Gradle 9.3.1 / Compose plugin 2.2.10 alignment.")
           PY
 
       - name: Align Kotlin plugin with Android Gradle Plugin 9
