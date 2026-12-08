@@ -69,8 +69,9 @@ jobs:
       - name: Fix Compose Text argument order
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          source = Path("$PROJECT_DIR/app/src/main/java/com/nexus/vpn/presentation/home/HomeScreen.kt")
+          source = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/nexus/vpn/presentation/home/HomeScreen.kt"
           text = source.read_text()
           old = '''                Text(if (connected) "DISCONNECT" else if (starting) "CONNECTING…" else "CONNECT",
                     color = if (connected) Color.White else Color(0xFF06251C), fontWeight = FontWeight.Bold, Modifier.padding(vertical = 7.dp))'''
