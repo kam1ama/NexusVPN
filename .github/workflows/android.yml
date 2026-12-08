@@ -43,6 +43,62 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Align Android Gradle Plugin and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          project = Path(os.environ["PROJECT_DIR"])
+          root_build = project / "build.gradle.kts"
+          source = root_build.read_text()
+
+          if 'id("com.android.application") version "9.0.0" apply false' not in source:
+              raise SystemExit("Expected AGP 9.0.0 declaration not found; refusing to guess")
+          source = source.replace(
+              'id("com.android.application") version "9.0.0" apply false',
+              'id("com.android.application") version "9.1.1" apply false',
+              1
+          )
+          source = re.sub(
+              r'^\\s*id\\("org\\.jetbrains\\.kotlin\\.android"\\) version "[^"]+" apply false\\n',
+              '',
+              source,
+              count=1,
+              flags=re.MULTILINE
+          )
+          source = re.sub(
+              r'id\\("org\\.jetbrains\\.kotlin\\.plugin\\.compose"\\) version "[^"]+" apply false',
+              'id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false',
+              source,
+              count=1
+          )
+          if 'version "9.1.1" apply false' not in source or 'plugin.compose") version "2.2.10"' not in source:
+              raise SystemExit("Version alignment did not produce expected declarations")
+          root_build.write_text(source)
+          print("Aligned AGP 9.1.1 and Compose compiler plugin 2.2.10.")
+
+          app_build = project / "app/build.gradle.kts"
+          app_text = app_build.read_text()
+          app_text, removed = re.subn(
+              r'^\\s*id\\("org\\.jetbrains\\.kotlin\\.android"\\)\\s*\\n',
+              '',
+              app_text,
+              count=1,
+              flags=re.MULTILINE
+          )
+          app_text = re.sub(
+              r'^\\s*kotlinOptions\\s*\\{[^}]*\\}\\s*\\n',
+              '',
+              app_text,
+              count=1,
+              flags=re.MULTILINE
+          )
+          app_build.write_text(app_text)
+          print(f"Removed legacy Kotlin Android plugin declaration ({removed} occurrence).")
+          PY
+
       - name: Align Kotlin plugin with Android Gradle Plugin 9
         run: |
           APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
@@ -95,13 +151,13 @@ jobs:
           print("Fixed HomeScreen CONNECT button Text() call.")
           PY
 
-      - name: Install Gradle 9.1.0
+      - name: Install Gradle 9.3.1
         run: |
           curl --fail --location --retry 3 \
-            https://services.gradle.org/distributions/gradle-9.1.0-bin.zip \
-            --output "$RUNNER_TEMP/gradle-9.1.0-bin.zip"
-          unzip -q "$RUNNER_TEMP/gradle-9.1.0-bin.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-9.1.0/bin" >> "$GITHUB_PATH"
+            https://services.gradle.org/distributions/gradle-9.3.1-bin.zip \
+            --output "$RUNNER_TEMP/gradle-9.3.1-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle-9.3.1-bin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.3.1/bin" >> "$GITHUB_PATH"
 
       - name: Build debug APK
         run: |
